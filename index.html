@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Rapid Finance — Payment Voucher Generator</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/modern-normalize/modern-normalize.css">
+  <style>
+    :root{--accent:#2b6cb0;--muted:#6b7280}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial;color:#111;margin:0;padding:24px;background:#f7fafc}
+    .container{max-width:1000px;margin:0 auto}
+    h1{margin:0 0 12px;font-size:22px;font-weight:700}
+    .grid{display:grid;gap:12px}
+    .row{display:flex;gap:12px}
+    input,select,textarea{padding:8px;border:1px solid #e2e8f0;border-radius:6px;font-size:14px;width:100%}
+    label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+    .card{background:white;padding:16px;border-radius:10px;box-shadow:0 6px 18px rgba(7,10,20,0.06)}
+    .flex{display:flex;gap:12px;align-items:center}
+    .spacer{flex:1}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:6px;border-bottom:1px solid #eef2f7;font-size:13px}
+    th{background:#f1f5f9;text-align:left}
+    .btn{background:var(--accent);color:white;padding:8px 12px;border-radius:8px;border:none;cursor:pointer}
+    .btn.ghost{background:transparent;color:var(--accent);border:1px solid #cfe3ff}
+    .muted{color:var(--muted)}
+    .invoice-preview{background:white;padding:20px;border-radius:8px}
+    .invoice-head{display:flex;justify-content:space-between;align-items:flex-start}
+    .invoice-meta{font-size:13px;color:var(--muted)}
+    .right{text-align:right}
+    .totals{margin-top:12px}
+    .totals .line{display:flex;justify-content:space-between;padding:6px 0}
+    .small{font-size:13px}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    footer{margin-top:18px;font-size:13px;color:var(--muted)}
+    #pdfContent { background:white; padding:20px; border-radius:8px; width:100%; box-sizing:border-box; }
+    @media (min-width:900px){.grid-2{grid-template-columns:1fr 420px}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Rapid Finance — Payment Voucher Generator</h1>
+    <p class="muted">Create a payment voucher and download it as a PDF.</p>
+
+    <div class="grid grid-2" style="margin-top:12px;gap:16px">
+      <div class="card">
+        <h2 style="margin-top:0">Voucher details</h2>
+
+        <div class="row" style="flex-wrap:wrap">
+          <div style="flex:1;min-width:180px">
+            <label>Company Name</label>
+            <input id="companyName" value="Rapid Finance" />
+          </div>
+
+          <div style="min-width:160px">
+            <label>Voucher #</label>
+            <input id="invoiceNo" value="PV-001" />
+          </div>
+
+          <div style="min-width:160px">
+            <label>Date</label>
+            <input id="invoiceDate" type="date" />
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <div style="flex:1">
+            <label>Payee Name</label>
+            <input id="customerName" placeholder="Person or Company receiving payment" />
+            <textarea id="customerAddress" rows="3" placeholder="Payee address" style="margin-top:6px"></textarea>
+          </div>
+
+          <div style="width:220px">
+            <label>Company Address</label>
+            <textarea id="companyAddress" rows="3">
+Rapid Finance
+87/A, Kendahenawaththa Road, Pannipitiya
+Phone: 0770576860
+Email: info@rapid-migration.com
+            </textarea>
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <label>Notes (appears on voucher)</label>
+<textarea id="notes" rows="3">This is a system-generated payment voucher. No signature required.
+
+Thank you for working with Rapid Finance.</textarea>
+        </div>
+
+        <section style="margin-top:12px">
+          <h3 style="margin:0 0 8px">Payment Items</h3>
+          <table id="itemsTable">
+            <thead>
+              <tr><th style="width:70%">Description</th><th style="width:25%">Amount</th><th style="width:5%"></th></tr>
+            </thead>
+            <tbody id="itemsBody"></tbody>
+          </table>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button id="addItem" class="btn">+ Add item</button>
+            <button id="clearItems" class="btn ghost">Clear items</button>
+          </div>
+        </section>
+
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+          <label style="margin:0">Currency</label>
+          <select id="currency">
+            <option value="LKR">LKR</option>
+            <option value="USD">USD</option>
+            <option value="EUR">EUR</option>
+          </select>
+
+          <div class="spacer"></div>
+
+          <button id="previewBtn" class="btn">Show preview</button>
+          <button id="downloadBtn" class="btn">Download PDF</button>
+        </div>
+
+        <footer>
+          <strong>Note:</strong> Payment Voucher Generator — Rapid Finance.
+        </footer>
+      </div>
+
+      <aside>
+        <div class="card">
+          <h2 style="margin-top:0">Preview</h2>
+          <div id="pdfContent">
+            <div id="preview" class="invoice-preview small">
+              <div style="text-align:center;opacity:0.65">Click "Show preview" to see the voucher.</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- PDF Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <script>
+    const itemsBody = document.getElementById('itemsBody');
+    const addItemBtn = document.getElementById('addItem');
+    const clearItemsBtn = document.getElementById('clearItems');
+    const previewBtn = document.getElementById('previewBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const previewDiv = document.getElementById('preview');
+    const pdfContent = document.getElementById('pdfContent');
+
+    document.getElementById('invoiceDate').valueAsDate = new Date();
+
+    function createItemRow(item={desc:'Payment for service', amount:0}){
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input class="desc" value="${escapeHtml(item.desc)}" style="width:100%" /></td>
+        <td><input class="amount" type="number" min="0" value="${item.amount}" style="width:140px" /></td>
+        <td><button class="btn ghost remove">x</button></td>
+      `;
+      tr.querySelector('.remove').addEventListener('click', ()=>tr.remove());
+      itemsBody.appendChild(tr);
+    }
+
+    function escapeHtml(s){return (s+'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+    addItemBtn.addEventListener('click', ()=>createItemRow({desc:'',amount:0}));
+    clearItemsBtn.addEventListener('click', ()=>{itemsBody.innerHTML='';});
+
+    // default rows
+    createItemRow({desc:'Service Payment', amount:5000});
+    createItemRow({desc:'Additional Charges', amount:1500});
+
+    function readForm(){
+      return {
+        companyName: document.getElementById('companyName').value,
+        companyAddress: document.getElementById('companyAddress').value,
+        invoiceNo: document.getElementById('invoiceNo').value,
+        invoiceDate: document.getElementById('invoiceDate').value,
+        customerName: document.getElementById('customerName').value,
+        customerAddress: document.getElementById('customerAddress').value,
+        notes: document.getElementById('notes').value,
+        currency: document.getElementById('currency').value,
+        rows: Array.from(itemsBody.querySelectorAll('tr')).map(tr=>({
+          desc: tr.querySelector('.desc').value,
+          amount: parseFloat(tr.querySelector('.amount').value)||0
+        }))
+      };
+    }
+
+    function calcTotals(rows){
+      let total=0;
+      rows.forEach(r=> total += r.amount );
+      return {total};
+    }
+
+    function renderPreview(){
+      const data = readForm();
+      const t = calcTotals(data.rows);
+
+      const rowsHtml = data.rows.map(r=>{
+        return `<tr>
+          <td>${escapeHtml(r.desc)}</td>
+          <td class="right">${formatMoney(r.amount,data.currency)}</td>
+        </tr>`;
+      }).join('');
+
+      previewDiv.innerHTML = `
+        <div style="text-align: center; margin-bottom: 20px;">
+          <img src="rapid_logo.jpg" alt="Rapid Finance Logo" style="width: 140px; height: auto;">
+        </div>
+
+        <div class="invoice-head">
+          <div>
+            <strong style="font-size:18px">${escapeHtml(data.companyName)}</strong>
+            <div class="invoice-meta">${nl2br(escapeHtml(data.companyAddress))}</div>
+          </div>
+
+          <div class="right">
+            <div style="font-weight:600;font-size:18px">Payment Voucher</div>
+            <div class="invoice-meta">No: ${escapeHtml(data.invoiceNo)}<br/>Date: ${escapeHtml(data.invoiceDate)}</div>
+          </div>
+        </div>
+
+        <hr style="margin:12px 0"/>
+
+        <div style="padding:6px 0">
+          <div class="small muted">Payee</div>
+          <div style="font-weight:600">${escapeHtml(data.customerName)}</div>
+          <div class="invoice-meta">${nl2br(escapeHtml(data.customerAddress))}</div>
+        </div>
+
+        <table style="margin-top:8px">
+          <thead>
+            <tr><th>Description</th><th class="right">Amount</th></tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+
+        <div class="totals">
+          <div class="line" style="font-weight:700;font-size:16px">
+            <div>Total Paid</div>
+            <div>${formatMoney(t.total,data.currency)}</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="muted small">${nl2br(escapeHtml(data.notes))}</div>
+      `;
+    }
+
+    function nl2br(s){return s.replace(/\n/g,'<br/>');}
+    function formatMoney(v,cur){return new Intl.NumberFormat(undefined,{maximumFractionDigits:2}).format(v) + ' ' + cur}
+
+    previewBtn.addEventListener('click', ()=>renderPreview());
+
+    downloadBtn.addEventListener('click', ()=>{
+      renderPreview();
+      const opt = {
+        margin: 10,
+        filename: `${document.getElementById('invoiceNo').value || 'voucher'}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, scrollY: 0 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+      html2pdf().set(opt).from(pdfContent).save();
+    });
+  </script>
+</body>
+</html>
